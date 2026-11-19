@@ -27,7 +27,7 @@ refresh
 
 For changing text on a custom page use `page.element.control action=update` with
 stable IDs; no need to clear/rebuild. A filled checkbox is replaced with add.
-The older `templates/todo-list-page.sh` remains a Bash convenience wrapper.
+`templates/todo-list-page.sh` provides the same flow as a Bash shortcut.
 
 ## Device clock (custom pages only)
 

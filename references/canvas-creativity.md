@@ -3,22 +3,14 @@
 > 适用：cron 自动刷新画布（每 30 分钟，7:00-22:30）。本文档解释"如何让每屏不重样"的完整机制。
 > 相关：`display-philosophy.md`（设计哲学）、`hermes-workflow.md`（cron 模式）。
 
-## 问题根源
-
-早期每 30 分钟一刷，但每次运行都是**全新会话**：
-- 无记忆 → 不知道上一屏显示过什么 → 重复无法避免
-- 时段→内容硬模板（早安/晚安/休息提醒…）→ 同一时段每天同款
-- 图标池只有 13 个，模型只认太阳/月亮/咖啡 → 傍晚永远月亮
-- 无数据钩子 → 只能写泛泛的心情文案
-
 ## 三层机制
 
-### 1. 记忆层：历史台账 `~/.hermes/xiaozhi_canvas/history.jsonl`
+### 1. 记忆层：历史台账 `~/.hermes/yunmo_canvas/history.jsonl`
 
 每次成功刷新后追加一行 JSON（UTF-8，一行一条）：
 
 ```json
-{"ts":"2026-08-04 08-00-12","slot":"morning","intent":"encourage","layout":"C","icons":["sun"],"text":"把今天过成自己喜欢的样子"}
+{"ts":"2026-01-01 08-00-00","slot":"morning","intent":"encourage","layout":"C","icons":["sun"],"text":"把今天过成自己喜欢的样子"}
 ```
 
 字段：`ts`(YYYY-MM-DD HH-MM-SS)、`slot`(morning/forenoon/noon/afternoon/evening/night)、`intent`(encourage/company/remind/quiet/playful/insight)、`layout`(A-H)、`icons`(数组)、`text`(主文案前 20 字)。
@@ -30,16 +22,16 @@
 4. 每日清晨首屏换新（周一 ≠ 周二）
 5. 每屏最多 1 条纯原创，其余来自素材池改写
 
-### 2. 素材层：内容池 `~/.hermes/xiaozhi_canvas/content_pool.md`
+### 2. 素材层：内容池 `~/.hermes/yunmo_canvas/content_pool.md`
 
 约 80 条带标签句子（`鼓励/安静/陪伴/玩味/洞察/提醒/食物/时节/天气/自指`）。
-**⚠️ 自 2026-08-04 起降级为兜底**：主文案 **90%+ 必须来自文本库 API**（quote_fetcher.py）。
+主文案 **90%+ 必须来自文本库 API**（quote_fetcher.py）。
 素材池仅用于：① API 连续 3 源失败时兜底；② 与 API 句拼接做改写（主体仍是 API 句）。
-附录含 8 种版式原型结构速查 + 2026 常用节气表（前后 1 天算）。
+附录含 8 种版式原型结构速查和常用节气表（前后 1 天算）。
 
 ### 2b. 文本库 API（主文案来源，90%+ 强制）
 
-`scripts/quote_fetcher.py` — 聚合 4 个免费无 key 文案 API，自动去重（14 天台账）+ 审计日志（`~/.hermes/xiaozhi_canvas/quote_log.jsonl`，每次调用留痕，可核对出处）：
+`scripts/quote_fetcher.py` — 聚合 4 个免费无 key 文案 API，自动去重（14 天台账）+ 审计日志（`~/.hermes/yunmo_canvas/quote_log.jsonl`，每次调用留痕，可核对出处）：
 
 | 源 | 命令 | 分类 |
 |----|------|------|
@@ -68,7 +60,7 @@
 ## 视觉丰富度：禅绕画 (Zentangle)
 
 24x24 图标之外的第二级视觉：**程序化生成角落装饰图案**（`scripts/zentangle_generator.py`）。
-- 24 种图案模块；**方案A（2026-08-04 起）**：禅绕画只作**角落小区域点缀**（带 1px 边框的"画框"），图文分区，不再全屏背景
+- 24 种图案模块；禅绕画只作**角落小区域点缀**（带 1px 边框的"画框"），图文分区，不作全屏背景
 - 角落区域预设：右上(196,6,92,62) / 右下(196,66,92,56) / 左上(6,6,92,62) / 中上横幅(102,8,92,62)
 - 生成命令：`zentangle_generator.py --upload <IP> --pattern <名字> --name zp --region 196,6,92,62 --seed $RANDOM`
 - 适合角落：mandala paradox rose aster spiral concentric lissajous stipple printemps crescent waves flux betweed scale weave grid knightsbridge
@@ -103,16 +95,16 @@
 ## 图标池（25 个）
 
 `heart star note diamond smiley arrow check sun moon house bolt coffee bell umbrella snow leaf cloud cat fish tea book gift bulb rocket wind`
-（v1.9 新增 12 个：umbrella/snow/leaf/cloud/cat/fish/tea/book/gift/bulb/rocket/wind，见 `scripts/pixel_art_generator.py`）
+完整图标定义见 `scripts/pixel_art_generator.py`。
 
 ## 手动单屏刷新（验证/演示用，与 cron 同机制）
 
 需要当场刷一屏时（调试、演示、手动测试 skill 更新），按 cron 同款规则走一遍：
 
 1. **取文案（90% 强制）**：`quote_fetcher.py` 必调，输出即主文案与脚注出处
-2. **查台账去重**：`tail -10 ~/.hermes/xiaozhi_canvas/history.jsonl` → 文案不与近 7 天同；版式不与最近 2 屏同；图标同时段 3 次内不重复
+2. **查台账去重**：`tail -10 ~/.hermes/yunmo_canvas/history.jsonl` → 文案不与近 7 天同；版式不与最近 2 屏同；图标同时段 3 次内不重复
 3. **禅绕画角落（可选）**：`zentangle_generator.py --upload <IP> --pattern <名> --name zp --region <x,y,w,h> --seed $RANDOM`（角落区域见上方案A；与正文保持不重叠：正文/分隔线右端 < region.x）
-4. **推送（固件 ≥2.0.7）**：使用 builder：clear → 批量 add 全部 `refresh=false` → 回读校验 → 一次 pagemanager。不要预先切页；HTTP 成功不等于面板完成。
+4. **推送**：使用 builder：clear → 批量 add 全部 `refresh=false` → 回读校验 → 一次 pagemanager。不要预先切页；HTTP 成功不等于面板完成。
 5. **台账**：quote_log 由 quote_fetcher 自动留痕；history.jsonl **测试屏可跳过**（不占用 cron 去重额度，避免测试文案污染后续自动屏）；正式屏必写
 
 完整可复用布局（小海报+角落禅绕画）与推屏命令：`references/page-templates.md` §8。

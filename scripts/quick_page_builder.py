@@ -588,7 +588,7 @@ def verify_elements(client, page, commands, exact=False):
 
 
 def require_page(client, page, editable=False):
-    """Use the live registry, never infer editability from an old fixed page map."""
+    """Use the live registry to determine whether a page is editable."""
     if page == 1 and not editable:
         return {"page": 1, "builtin": True}
     if not 2 <= page <= 15:
@@ -633,8 +633,12 @@ def build_page(client, page, layout_text, delay=0.0, output=print, backup_path=N
                 verify_elements(client, page, commands, exact=has_clear)
                 verified = True
                 presenting = True
-                # Present once after readback and reset the home-return timer.
-                result = client.call("fridge.pagemanager", {"target_page": page})
+                # Present once after readback. Firmware chooses a same-page partial
+                # refresh and automatically uses full refresh when switching pages.
+                result = client.call("fridge.pagemanager", {
+                    "target_page": page,
+                    "refresh_mode": "auto",
+                })
             else:
                 args = dict(source_args)
                 args.setdefault("refresh", False)

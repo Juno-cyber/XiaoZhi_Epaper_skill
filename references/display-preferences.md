@@ -1,6 +1,6 @@
-# Display preferences for Juno’s 云墨
+# Display defaults
 
-User-selected defaults (2026-10-25), not a universal requirement for other users:
+Recommended defaults for the current display:
 
 - Chinese: WenQuanYi bitmap 12/14/16 px. Body text regular, minimum 12 px;
   headings may be slightly heavier. Recipe body uses one size with about 17 px line spacing.
@@ -15,13 +15,11 @@ User-selected defaults (2026-10-25), not a universal requirement for other users
 - A love-day counter, seasonal garden, news feed or rotation is NOT made automatic by
   adding a dynamic date. These need separate implemented update logic; never claim otherwise.
 
-## Firmware compatibility
+## Device compatibility
 
-The maintained 2.5.2.9 firmware includes actual WenQuanYi 14 and uses Fredoka
-Regular for the native 56 px clock. Older 2.5.2.4 builds may map size 14 to
-WenQuanYi 16 and size 56 to Mystery Quest, so check the installed version before
-relying on the newer appearance.
-The layout builder accepts 14, but cannot infer the renderer from element metadata.
+Device API 2.5.2.9 provides WenQuanYi 14 and uses Fredoka Regular for the native
+56 px clock. The layout builder accepts size 14 but cannot infer the renderer
+from element metadata.
 
 On the extended build, a clock/date layout can use:
 

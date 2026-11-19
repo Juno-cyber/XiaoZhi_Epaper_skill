@@ -9,14 +9,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
 from test_skill import FakeClient, builder
-import xiaozhi
+import yunmo
 
 
 class PageContractTests(unittest.TestCase):
     def test_raw_call_rejects_non_display_tools_before_network(self):
-        with mock.patch.object(xiaozhi, "DeviceClient") as factory:
+        with mock.patch.object(yunmo, "DeviceClient") as factory:
             with self.assertRaisesRegex(builder.BuildError, "outside the Yunmo"):
-                xiaozhi.main(["192.168.1.12", "call", "device.unsupported"])
+                yunmo.main(["192.168.1.12", "call", "device.unsupported"])
             factory.assert_not_called()
 
     def test_all_custom_page_numbers_use_registry_and_generic_tools(self):
@@ -29,7 +29,10 @@ class PageContractTests(unittest.TestCase):
                 added = next(args for _, args in client.calls if args.get("action") == "add")
                 self.assertEqual(added["max_width"], 120)
                 self.assertEqual(added["page"], page)
-                self.assertEqual(client.calls[-1], ("fridge.pagemanager", {"target_page": page}))
+                self.assertEqual(client.calls[-1], ("fridge.pagemanager", {
+                    "target_page": page,
+                    "refresh_mode": "auto",
+                }))
 
     def test_read_only_or_missing_pages_never_mutate(self):
         for page, pages in [(1, []), (2, []), (6, []), (2, [{"page":2,"builtin":True}])]:
@@ -67,9 +70,9 @@ class PageContractTests(unittest.TestCase):
 
     def test_invalid_voice_url_is_rejected_before_connecting(self):
         for url in ('', 'https://example.org', 'wss://user:pass@example.org/', 'wss://example.org/#secret', 'wss://example.org/\n', 'wss://example.org:99999/', 'wss://example.org/'+'a'*512):
-            with self.subTest(url=url), mock.patch.object(xiaozhi, 'DeviceClient') as factory:
+            with self.subTest(url=url), mock.patch.object(yunmo, 'DeviceClient') as factory:
                 with self.assertRaises((builder.BuildError, ValueError)):
-                    xiaozhi.main(['192.168.1.12','voice','--url',url])
+                    yunmo.main(['192.168.1.12','voice','--url',url])
                 factory.assert_not_called()
 
 
@@ -91,10 +94,10 @@ class VoiceHttpTests(unittest.TestCase):
         try:
             prefix=['127.0.0.1','--port',str(server.server_port),'voice']
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                xiaozhi.main(prefix)
+                yunmo.main(prefix)
             self.assertEqual(json.loads(output.getvalue()),{"url":"wss://old.example/voice"})
             with contextlib.redirect_stdout(io.StringIO()):
-                xiaozhi.main(prefix+['--url','wss://next.example/voice'])
+                yunmo.main(prefix+['--url','wss://next.example/voice'])
             self.assertEqual(requests,[('GET','/',None),('GET','/api/websocket_url',None),('GET','/',None),('POST','/api/websocket_url',{'url':'wss://next.example/voice'})])
         finally:
             server.shutdown();server.server_close();thread.join()
@@ -123,18 +126,18 @@ class VoiceHttpTests(unittest.TestCase):
         try:
             prefix=['127.0.0.1','--port',str(server.server_port)]
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                xiaozhi.main(prefix + ['voice-config'])
+                yunmo.main(prefix + ['voice-config'])
             self.assertEqual(json.loads(output.getvalue())["revision"], 7)
             with tempfile.NamedTemporaryFile("w", encoding="utf-8") as patch:
                 json.dump({"revision": 7, "mode": "qwen", "realtime_api_key": "secret"}, patch)
                 patch.flush()
                 with contextlib.redirect_stdout(io.StringIO()) as output:
-                    xiaozhi.main(prefix + ['voice-config', '--config-file', patch.name])
+                    yunmo.main(prefix + ['voice-config', '--config-file', patch.name])
             returned = json.loads(output.getvalue())
             self.assertEqual(returned["mode"], "qwen")
             self.assertNotIn("realtime_api_key", returned)
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                xiaozhi.main(prefix + ['agent'])
+                yunmo.main(prefix + ['agent'])
             self.assertEqual(json.loads(output.getvalue())["config"]["mode"], "qwen")
             self.assertIn(("POST", "/api/agent", {"op":"get"}), requests)
         finally:
@@ -143,7 +146,7 @@ class VoiceHttpTests(unittest.TestCase):
     def test_voice_config_write_requires_revision_before_network(self):
         with tempfile.NamedTemporaryFile("w", encoding="utf-8") as patch:
             json.dump({"mode":"qwen"}, patch); patch.flush()
-            with mock.patch.object(xiaozhi, "DeviceClient") as factory:
+            with mock.patch.object(yunmo, "DeviceClient") as factory:
                 with self.assertRaisesRegex(builder.BuildError, "revision"):
-                    xiaozhi.main(["192.168.1.12", "voice-config", "--config-file", patch.name])
+                    yunmo.main(["192.168.1.12", "voice-config", "--config-file", patch.name])
                 factory.assert_not_called()

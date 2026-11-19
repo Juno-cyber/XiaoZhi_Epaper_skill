@@ -198,7 +198,7 @@ def gen_bell():
             if draw: pts.append((x, y))
     return pts
 
-# --- Extended icon set (v1.9) ---
+# --- Extended icon set ---
 
 def gen_umbrella():
     pts = []

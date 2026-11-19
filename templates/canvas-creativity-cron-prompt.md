@@ -25,7 +25,7 @@
 ```
 ## 任务：刷新云墨 ESP32 墨水屏画布
 
-设备地址必须在每次运行时通过 `python3 ~/.hermes/skills/smart-home/yunmo-control/scripts/xiaozhi_discovery.py` 发现；禁止写死 IP。随后 GET / 确认 `status=ok` 和预期板型，再进行任何写操作。
+设备地址必须在每次运行时通过 `python3 ~/.hermes/skills/smart-home/yunmo-control/scripts/yunmo_discovery.py` 发现；禁止写死 IP。随后 GET / 确认 `status=ok` 和预期板型，再进行任何写操作。
 固件 2.5.2.9 使用页面聚合接口；先从健康响应读取版本，再列出页面确认目标为 builtin:false。第 6 页也是自定义页，不能假定它始终存在。
 
 ### 时间窗口判断
@@ -44,21 +44,20 @@
 | 夜晚 21-<22:30 | 安静 .5 / 陪伴 .3 / 玩味 .2 |
 
 ### 反重复机制（硬规则）
-1. 读取历史台账：`cat ~/.hermes/xiaozhi_canvas/history.jsonl`
+1. 读取历史台账：`cat ~/.hermes/yunmo_canvas/history.jsonl`
 2. 文案（主内容前20字）与近7天任何一屏相同/近似 → 禁用
 3. 同一图标 + 同一时段，3次内不重复
 4. 版式不与最近2屏相同（版式：A居中大字/B图标卡片/C上下分区/D左图右文/E两列对照/F时钟一句/G极简留白/H小海报）
 5. 每屏最多1条纯原创，其余来自素材池改写
 
 ### 素材池
-`~/.hermes/xiaozhi_canvas/content_pool.md` — 约78条带标签句子。**仅当文案API 3 源全部失败时兜底**，不得作为常规来源。
+`~/.hermes/yunmo_canvas/content_pool.md` — 约78条带标签句子。**仅当文案API 3 源全部失败时兜底**，不得作为常规来源。
 
 ### 数据钩子
 - 天气: `curl -s 'https://wttr.in/?format=%C+%t&lang=zh'` — **只允许作为脚注叠加，禁止当主文案**
 - 星期/节气: 用 date 命令获取 — 同样只做脚注叠加
 
-> ⚠️ 历史教训（实测）：把文案 API 写成「可选/优先用」会被 Agent 跳过（实测 7 屏只有 1 屏用了一言；
-> 28 屏仅 2 屏来自文本库）。**主文案与脚注必须逐字照抄文案 API 输出**，见下方硬性步骤。
+**主文案与脚注必须逐字照抄文案 API 输出**，见下方硬性步骤。
 
 ### 图标池（25个可用）
 heart, star, note, diamond, smiley, arrow, check, sun, moon, house, bolt, coffee, bell, umbrella, snow, leaf, cloud, cat, fish, tea, book, gift, bulb, rocket, wind
@@ -90,7 +89,7 @@ heart, star, note, diamond, smiley, arrow, check, sun, moon, house, bolt, coffee
 6. 先执行 `quick_page_builder.py "$IP" 6 <layout> --check` 对整份布局做离线校验；任何错误都应停止，不能清屏
 7. 校验通过后执行同一份 DSL。必须由 builder 串行 clear/add/回读校验/refresh，不得绕过 builder 自行调用 add_line；每个 text 的 `text` 字段直接填入第 3 步确定的文案（含脚注 source 原串），不得二次改动
 8. 逐条检查内外层错误；builder 会在显示前回读全部写入元素，任一坐标不一致或请求失败都以失败状态结束
-9. 仅在读回验证和显示请求成功后追加历史（不等同于面板完成）到 `~/.hermes/xiaozhi_canvas/history.jsonl`（一行JSON：ts, slot, intent, layout, icons, text）
+9. 仅在读回验证和显示请求成功后追加历史（不等同于面板完成）到 `~/.hermes/yunmo_canvas/history.jsonl`（一行JSON：ts, slot, intent, layout, icons, text）
 10. 输出一句话摘要以供记录（如"刷新完成：陪伴·A版式·太阳图标"）
 
 ### 布局约束

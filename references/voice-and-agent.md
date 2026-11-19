@@ -1,7 +1,7 @@
 # Voice modes and local Agent API
 
 Read this reference only for voice-mode configuration, Qwen realtime access,
-scheduled tasks, memory, or session management. Firmware baseline: 2.5.2.9.
+scheduled tasks, memory, or session management. Requires device API 2.5.2.9.
 
 ## Standard and Qwen realtime voice
 
@@ -14,7 +14,7 @@ returns the API key.
 Read with:
 
 ```bash
-python3 scripts/xiaozhi.py DEVICE_IP voice-config
+python3 scripts/yunmo.py DEVICE_IP voice-config
 ```
 
 Writes are revisioned. Read first, put the latest integer `revision` and only the
@@ -25,7 +25,7 @@ fields being changed in a UTF-8 JSON file, then submit it:
 ```
 
 ```bash
-python3 scripts/xiaozhi.py DEVICE_IP voice-config --config-file voice-patch.json
+python3 scripts/yunmo.py DEVICE_IP voice-config --config-file voice-patch.json
 ```
 
 Do not place API keys in chat, command-line arguments, logs, templates, or the
@@ -60,13 +60,13 @@ AEC settings.
 `{"op":"get"}` and is read-only:
 
 ```bash
-python3 scripts/xiaozhi.py DEVICE_IP agent
+python3 scripts/yunmo.py DEVICE_IP agent
 ```
 
 For an explicitly requested mutation, place the exact request in a JSON file:
 
 ```bash
-python3 scripts/xiaozhi.py DEVICE_IP agent --request-file agent-request.json
+python3 scripts/yunmo.py DEVICE_IP agent --request-file agent-request.json
 ```
 
 Supported operations include `config`, `tasks`, `memory`, `session_clear`, and

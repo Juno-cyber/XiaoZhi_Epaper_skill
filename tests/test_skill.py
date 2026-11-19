@@ -18,7 +18,7 @@ sys.path.insert(0, SCRIPTS)
 import quick_page_builder as builder
 import pixel_art_generator
 import quote_fetcher
-import xiaozhi_discovery as discovery
+import yunmo_discovery as discovery
 
 
 class FakeClient:
@@ -79,7 +79,10 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual((args["x"], args["y"]), (17, 10))
         self.assertEqual((args["x1"], args["y1"], args["x2"], args["y2"]), (17, 10, 280, 10))
         self.assertEqual(client.calls[4], ("fridge.page.element.control", {"action": "list", "page": 7}))
-        self.assertEqual(client.calls[5], ("fridge.pagemanager", {"target_page": 7}))
+        self.assertEqual(client.calls[5], ("fridge.pagemanager", {
+            "target_page": 7,
+            "refresh_mode": "auto",
+        }))
 
     def test_missing_custom_page_is_detected_before_clear(self):
         client = FakeClient(pages=[])
@@ -98,7 +101,10 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(client.calls[1][0], "fridge.page.element.control")
         self.assertEqual(client.calls[1][1]["action"], "add")
         self.assertEqual(client.calls[2], ("fridge.page.element.control", {"action": "list", "page": 6}))
-        self.assertEqual(client.calls[3], ("fridge.pagemanager", {"target_page": 6}))
+        self.assertEqual(client.calls[3], ("fridge.pagemanager", {
+            "target_page": 6,
+            "refresh_mode": "auto",
+        }))
 
     def test_hline_expands_to_equal_nonzero_y_endpoints_and_is_verified(self):
         client = FakeClient()
@@ -115,7 +121,10 @@ class LayoutTests(unittest.TestCase):
             {"x1": 12, "y1": 63, "x2": 284, "y2": 63},
         )
         self.assertEqual(client.calls[2], ("fridge.page.element.control", {"action": "list", "page": 6}))
-        self.assertEqual(client.calls[3], ("fridge.pagemanager", {"target_page": 6}))
+        self.assertEqual(client.calls[3], ("fridge.pagemanager", {
+            "target_page": 6,
+            "refresh_mode": "auto",
+        }))
 
     def test_line_geometry_mismatch_fails_before_refresh(self):
         class WrongStartClient(FakeClient):
@@ -366,7 +375,7 @@ class HttpIntegrationTests(unittest.TestCase):
             client.call("fridge.canvas.control", {"action": "refresh"})
 
     def test_todo_template_end_to_end_with_mock_device_and_hostile_text(self):
-        env = dict(os.environ, XIAOZHI_PORT=str(self.server.server_port))
+        env = dict(os.environ, YUNMO_PORT=str(self.server.server_port))
         hostile_text = '引号 " 与 $(不会执行) ; <tag>'
         result = subprocess.run(
             [
@@ -530,31 +539,6 @@ class DeploymentTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 2)
             self.assertEqual(os.listdir(outside), [])
-
-
-class LegacyTemplateTests(unittest.TestCase):
-    def test_legacy_template_rejects_non_canvas_commands_before_network(self):
-        invalid_commands = [
-            '{"tool":"device.unsupported","args":{}}',
-            '{"tool":"fridge.canvas.add_rect","args":{"id":"r","x":290,"y":0,"w":7,"h":1,"refresh":false}}',
-        ]
-        for command in invalid_commands:
-            with self.subTest(command=command), tempfile.NamedTemporaryFile(
-                "w", encoding="utf-8", delete=False
-            ) as handle:
-                handle.write(command + "\n")
-                path = handle.name
-            try:
-                result = subprocess.run(
-                    ["bash", os.path.join(ROOT, "templates", "legacy_canvas_push.sh"), "127.0.0.1", path],
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
-                )
-                self.assertEqual(result.returncode, 2)
-                self.assertIn("invalid legacy layout", result.stderr)
-            finally:
-                os.unlink(path)
 
 
 if __name__ == "__main__":

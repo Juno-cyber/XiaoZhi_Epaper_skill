@@ -3,7 +3,7 @@ name: yunmo-control
 description: Discover and control Yunmo (云墨) e-paper devices on a trusted LAN, including pages, images, home-page settings, standard/Qwen realtime voice configuration, and local Agent management. Use for device operation over local HTTP, not cloud/MQTT control.
 license: MIT
 metadata:
-  version: 3.3.0
+  version: 3.4.1
   author: Juno-cyber
   platforms: [linux, macos, windows]
   prerequisites:
@@ -27,7 +27,7 @@ only when the requested operation needs details.
 
 ```bash
 python3 scripts/check_update.py --timeout 8
-python3 scripts/xiaozhi_discovery.py --json --save
+python3 scripts/yunmo_discovery.py --json --save
 ```
 
 The update check reads the remote commit first and downloads Git data only when
@@ -36,7 +36,7 @@ installed copy. A timeout, offline network, local edits, untrusted remote, or
 diverged history reports a skip and must not block device control.
 
 Discovery validates a cached address first and normally returns immediately. If
-the user supplies an IP, skip discovery and run `python3 scripts/xiaozhi.py IP health`.
+the user supplies an IP, skip discovery and run `python3 scripts/yunmo.py IP health`.
 Use `--all --json` only when the user needs every device. If discovery fails, read
 [troubleshooting](references/pitfalls.md); never guess a network range.
 
@@ -49,13 +49,13 @@ Use `--all --json` only when the user needs every device. If discovery fails, re
 ## Common operations
 
 ```bash
-python3 scripts/xiaozhi.py DEVICE_IP health
-python3 scripts/xiaozhi.py DEVICE_IP pages
-python3 scripts/xiaozhi.py DEVICE_IP elements 2
-python3 scripts/xiaozhi.py DEVICE_IP show 2
-python3 scripts/xiaozhi.py DEVICE_IP home
-python3 scripts/xiaozhi.py DEVICE_IP voice
-python3 scripts/xiaozhi.py DEVICE_IP voice-config
+python3 scripts/yunmo.py DEVICE_IP health
+python3 scripts/yunmo.py DEVICE_IP pages
+python3 scripts/yunmo.py DEVICE_IP elements 2
+python3 scripts/yunmo.py DEVICE_IP show 2
+python3 scripts/yunmo.py DEVICE_IP home
+python3 scripts/yunmo.py DEVICE_IP voice
+python3 scripts/yunmo.py DEVICE_IP voice-config
 ```
 
 Read [API](references/api-reference.md) for page creation, home settings, rename,
@@ -72,6 +72,8 @@ python3 scripts/quick_page_builder.py DEVICE_IP PAGE_ID templates/hello.layout -
 `PAGE_ID` must be an existing `builtin:false` page selected by the user or the page
 returned by page creation. Never assume page 6 exists. The builder validates,
 backs up, writes without intermediate refreshes, reads back and presents once.
+The final presentation uses automatic refresh: same-page edits are partial and
+page changes are full. Use an explicit full refresh only for recovery or cleanup.
 See [templates](references/page-templates.md) only when creating a layout.
 
 ## Required constraints
@@ -79,7 +81,7 @@ See [templates](references/page-templates.md) only when creating a layout.
 - Confirm device identity before writes. Requests to one device are serial. Never
   automatically retry a timed-out write; read state first because it may have run.
 - Back up before replacing a page. Stop after an ambiguous transport failure.
-- Batch with `refresh=false`, verify, then present once. A response does not prove
+- Batch with `refresh=false`, verify, then present once using automatic refresh. A response does not prove
   the physical e-paper refresh has completed.
 - Page 1 is read-only chat. Existing pages 2–15 are editable custom pages,
   and default page 2 is “时间显示”. Always list pages; preserve page 2 unless the
@@ -99,7 +101,6 @@ See [templates](references/page-templates.md) only when creating a layout.
 | Custom pages, clocks, persistence | [Custom pages](references/custom-pages.md) |
 | Discovery, failed writes, extra refreshes | [Troubleshooting](references/pitfalls.md) |
 | Layout design | [Templates](references/page-templates.md) / [Design](references/display-philosophy.md) |
-| Website or firmware development | [Web](references/web-console.md) / [Firmware](references/firmware-development.md) |
 | User-requested Hermes automation | [Hermes](references/hermes-workflow.md) |
 
 Do not create schedules unless the user requests one.

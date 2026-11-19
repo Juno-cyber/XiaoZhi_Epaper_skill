@@ -6,7 +6,7 @@ Sources (all free, no API key):
   2. Jinrishici 今日诗词 https://v2.jinrishici.com/one.json  (with season/day-night tags)
   3. ICIBA 金山词霸每日一句 https://open.iciba.com/dsapi/  (English + Chinese note)
 
-Dedup: checks ~/.hermes/xiaozhi_canvas/history.jsonl (last 14 days) — repeats are
+Dedup: checks ~/.hermes/yunmo_canvas/history.jsonl (last 14 days) — repeats are
 skipped and the next source is tried. Falls back to the local content pool.
 
 Usage:
@@ -18,9 +18,9 @@ Usage:
 """
 import argparse, json, os, random, re, sys, urllib.request, datetime
 
-POOL = os.path.expanduser('~/.hermes/xiaozhi_canvas/content_pool.md')
-HIST = os.path.expanduser('~/.hermes/xiaozhi_canvas/history.jsonl')
-QLOG = os.path.expanduser('~/.hermes/xiaozhi_canvas/quote_log.jsonl')
+POOL = os.path.expanduser('~/.hermes/yunmo_canvas/content_pool.md')
+HIST = os.path.expanduser('~/.hermes/yunmo_canvas/history.jsonl')
+QLOG = os.path.expanduser('~/.hermes/yunmo_canvas/quote_log.jsonl')
 MAX_HTTP_BYTES = 1024 * 1024
 MAX_HISTORY_BYTES = 4 * 1024 * 1024
 
@@ -110,7 +110,7 @@ def fetch_pool():
     return {'text': text, 'source': fmt_source('素材池', tag), 'category': 'pool'}
 
 def parse_history_time(value):
-    """Parse the ISO-like timestamps written by current and older cron jobs."""
+    """Parse supported ISO-like timestamps from the history file."""
     if not isinstance(value, str) or not value.strip():
         return None
     value = value.strip().replace('Z', '+00:00')

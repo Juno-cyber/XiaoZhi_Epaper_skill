@@ -14,10 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import crash_log
 import check_update
 import install_skill
-import legacy_canvas_push
 import quick_page_builder as builder
-import xiaozhi
-import xiaozhi_discovery as discovery
+import yunmo
+import yunmo_discovery as discovery
 from test_skill import FakeClient
 
 
@@ -26,7 +25,10 @@ class DisplayTests(unittest.TestCase):
         client = FakeClient()
         builder.build_page(client, 6, 'switch 6\nclear\ntext id=t text=hello x=16 y=16\nrefresh', output=lambda _: None)
         presentations = [(i, args) for i, (tool, args) in enumerate(client.calls) if tool == "fridge.pagemanager"]
-        self.assertEqual(presentations, [(len(client.calls)-1, {"target_page": 6})])
+        self.assertEqual(presentations, [(len(client.calls)-1, {
+            "target_page": 6,
+            "refresh_mode": "auto",
+        })])
         self.assertEqual(client.calls[-2], ("fridge.page.element.control", {"action": "list", "page": 6}))
         self.assertTrue(all(args.get("refresh") is False for _, args in client.calls if args.get("action") in ("clear", "add")))
 
@@ -119,14 +121,6 @@ class DisplayTests(unittest.TestCase):
         with self.assertRaisesRegex(builder.BuildError, "24x24"):
             builder.parse_layout('pixart id=i art=heart x=8 y=8 w=48 h=48', 6)
 
-    def test_legacy_jsonl_uses_same_single_presentation_contract(self):
-        raw = json.dumps({"tool":"fridge.canvas.add_text", "args":{"id":"t", "text":"hello ' world", "x":8,"y":8}})
-        client = FakeClient()
-        builder.build_page(client, 6, legacy_canvas_push.convert(raw), output=lambda _: None)
-        self.assertEqual(sum(tool == "fridge.pagemanager" for tool, _ in client.calls), 1)
-        self.assertEqual(client.elements[0]["text"], "hello ' world")
-
-
 class DiscoveryTests(unittest.TestCase):
     def test_valid_cache_avoids_mdns_and_scan(self):
         with mock.patch.object(discovery, "cached_addresses", return_value=["192.168.1.8"]), \
@@ -215,32 +209,49 @@ class DiscoveryTests(unittest.TestCase):
 
 
 class ControlCliTests(unittest.TestCase):
+    def test_show_uses_auto_by_default_and_allows_explicit_full(self):
+        with mock.patch.object(yunmo, "DeviceClient") as client, \
+             contextlib.redirect_stdout(io.StringIO()):
+            client.return_value.call.side_effect = [
+                [{"page": 6, "builtin": False}],
+                {"status": "success"},
+                [{"page": 6, "builtin": False}],
+                {"status": "success"},
+            ]
+            yunmo.main(["192.168.1.8", "show", "6"])
+            yunmo.main(["192.168.1.8", "show", "6", "--refresh-mode", "full"])
+            self.assertEqual(client.return_value.call.call_args_list[-3:], [
+                mock.call("fridge.pagemanager", {"target_page": 6, "refresh_mode": "auto"}),
+                mock.call("fridge.page.control", {"action": "list"}),
+                mock.call("fridge.pagemanager", {"target_page": 6, "refresh_mode": "full"}),
+            ])
+
     def test_partial_home_config_is_rejected_before_contact(self):
-        with mock.patch.object(xiaozhi, "DeviceClient") as client:
+        with mock.patch.object(yunmo, "DeviceClient") as client:
             with self.assertRaisesRegex(builder.BuildError, "both"):
-                xiaozhi.main(["192.168.1.8","home","--page","5"])
+                yunmo.main(["192.168.1.8","home","--page","5"])
             client.assert_not_called()
 
     def test_disable_home_return_preserves_zero(self):
-        with mock.patch.object(xiaozhi, "DeviceClient") as client, contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(yunmo, "DeviceClient") as client, contextlib.redirect_stdout(io.StringIO()):
             client.return_value.call.return_value = [{"page":5,"builtin":False}]
             client.return_value.http_json.return_value = {"status":"ok","page":5,"timeout_min":0}
-            xiaozhi.main(["192.168.1.8","home","--page","5","--timeout-min","0"])
+            yunmo.main(["192.168.1.8","home","--page","5","--timeout-min","0"])
             client.return_value.http_json.assert_called_once_with("/api/home_page", {"page":5,"timeout_min":0})
             client.return_value.call.assert_called_once_with("fridge.page.control", {"action":"list"})
 
     def test_mac_mismatch_prevents_write(self):
-        with mock.patch.object(xiaozhi, "DeviceClient") as client:
+        with mock.patch.object(yunmo, "DeviceClient") as client:
             client.return_value.health.return_value = {"mac":"aa:bb:cc:dd:ee:ff"}
             with self.assertRaisesRegex(builder.BuildError, "MAC"):
-                xiaozhi.main(["192.168.1.8","--expect-mac","00:11:22:33:44:55","show","6"])
+                yunmo.main(["192.168.1.8","--expect-mac","00:11:22:33:44:55","show","6"])
             client.return_value.call.assert_not_called()
 
     def test_missing_custom_home_prevents_setting(self):
-        with mock.patch.object(xiaozhi, "DeviceClient") as client:
+        with mock.patch.object(yunmo, "DeviceClient") as client:
             client.return_value.call.return_value = []
             with self.assertRaisesRegex(builder.BuildError, "does not exist"):
-                xiaozhi.main(["192.168.1.8","home","--page","7","--timeout-min","2"])
+                yunmo.main(["192.168.1.8","home","--page","7","--timeout-min","2"])
             client.return_value.http_json.assert_not_called()
 
     def test_oversized_request_rejected_before_post(self):
@@ -288,15 +299,19 @@ class InstallTests(unittest.TestCase):
             target = Path(directory).resolve()/"skill"
             (target/"scripts").mkdir(parents=True)
             (target/"scripts"/"old.py").write_text("stale")
+            (target/"scripts"/"xiaozhi.py").write_text("stale entry")
+            (target/"scripts"/"xiaozhi_discovery.py").write_text("stale discovery")
             (target/"notes.txt").write_text("keep")
             install_skill.install(target)
-            self.assertTrue((target/"scripts"/"xiaozhi.py").exists())
+            self.assertTrue((target/"scripts"/"yunmo.py").exists())
             self.assertTrue((target/"templates"/"hello.layout").exists())
             self.assertTrue((target/"scripts"/"check_update.py").exists())
             source_record = json.loads((target/".yunmo-source.json").read_text())
             self.assertEqual(Path(source_record["source"]), install_skill.SOURCE)
             self.assertTrue(source_record["commit"])
             self.assertFalse((target/"scripts"/"old.py").exists())
+            self.assertFalse((target/"scripts"/"xiaozhi.py").exists())
+            self.assertFalse((target/"scripts"/"xiaozhi_discovery.py").exists())
             self.assertEqual((target/"notes.txt").read_text(), "keep")
 
     def test_dry_run_creates_nothing(self):
@@ -313,11 +328,11 @@ class InstallTests(unittest.TestCase):
 
 class UpdateCheckTests(unittest.TestCase):
     def test_remote_normalization_accepts_https_and_ssh(self):
-        expected = "https://github.com/juno-cyber/xiaozhi_epaper_skill"
+        expected = "https://github.com/example/yunmo-skill"
         self.assertEqual(check_update.canonical_remote(
-            "git@github.com:Juno-cyber/XiaoZhi_Epaper_skill.git"), expected)
+            "git@github.com:Example/Yunmo-Skill.git"), expected)
         self.assertEqual(check_update.canonical_remote(
-            "https://github.com/Juno-cyber/XiaoZhi_Epaper_skill.git"), expected)
+            "https://github.com/Example/Yunmo-Skill.git"), expected)
 
     def test_main_never_blocks_when_update_is_skipped(self):
         output = io.StringIO()
@@ -333,7 +348,7 @@ class UpdateCheckTests(unittest.TestCase):
         def fake_git(source, args, deadline):
             calls.append(args)
             if args[:3] == ["remote", "get-url", "origin"]:
-                return mock.Mock(stdout="git@github.com:Juno-cyber/XiaoZhi_Epaper_skill.git\n")
+                return mock.Mock(stdout="git@github.com:Example/Yunmo-Skill.git\n")
             if args[:2] == ["branch", "--show-current"]:
                 return mock.Mock(stdout="main\n")
             if args[:2] == ["status", "--porcelain"]:
@@ -347,7 +362,7 @@ class UpdateCheckTests(unittest.TestCase):
             return mock.Mock(stdout="")
 
         with mock.patch.object(check_update, "locate_source",
-                               return_value=(Path("/repo"), False, "")), \
+                               return_value=(Path("/repo"), False, "", "")), \
              mock.patch.object(check_update, "advertised_remote_head", return_value="remote"), \
              mock.patch.object(check_update, "run_git", side_effect=fake_git):
             self.assertEqual(check_update.update(timeout=2), "current")
@@ -360,7 +375,7 @@ class UpdateCheckTests(unittest.TestCase):
         def fake_git(source, args, deadline):
             calls.append(args)
             outputs = {
-                ("remote", "get-url", "origin"): "https://github.com/juno-cyber/xiaozhi_epaper_skill\n",
+                ("remote", "get-url", "origin"): "https://github.com/example/yunmo-skill\n",
                 ("branch", "--show-current"): "main\n",
                 ("status", "--porcelain"): "",
                 ("rev-parse", "HEAD"): "a" * 40 + "\n",
@@ -368,7 +383,7 @@ class UpdateCheckTests(unittest.TestCase):
             return mock.Mock(stdout=outputs[tuple(args)])
 
         with mock.patch.object(check_update, "locate_source",
-                               return_value=(Path("/repo"), False, "")), \
+                               return_value=(Path("/repo"), False, "", "")), \
              mock.patch.object(check_update, "advertised_remote_head", return_value="a" * 40), \
              mock.patch.object(check_update, "run_git", side_effect=fake_git):
             self.assertEqual(check_update.update(timeout=2), "current")

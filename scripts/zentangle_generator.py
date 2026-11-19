@@ -794,7 +794,7 @@ def main():
                     small = source.resize((W * 2, H * 2), Image.NEAREST)
             grid.paste(small, (x0 + 3, y0 + 3))
             gd.text((x0 + 8, y0 + H * 2 + 6), n, fill='black', font=font)
-        out = os.path.expanduser('~/.hermes/xiaozhi_canvas/zentangle_overview.png')
+        out = os.path.expanduser('~/.hermes/yunmo_canvas/zentangle_overview.png')
         grid.save(out)
         print(out, grid.size)
         return

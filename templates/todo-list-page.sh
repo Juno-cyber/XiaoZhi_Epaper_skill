@@ -4,7 +4,7 @@ set -euo pipefail
 
 IP="${1:?usage: todo-list-page.sh <device-host> <page> [item1] [item2] [item3]}"
 PAGE="${2:?usage: todo-list-page.sh <device-host> <page> [item1] [item2] [item3]}"
-PORT="${XIAOZHI_PORT:-8080}"
+PORT="${YUNMO_PORT:-8080}"
 ITEM1="${3:-写专利}"
 ITEM2="${4:-改论文}"
 ITEM3="${5:-运动云墨开发}"

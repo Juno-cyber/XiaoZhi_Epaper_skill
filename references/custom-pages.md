@@ -6,7 +6,7 @@ contains time/date/image; preserve it unless the user wants to replace it.
 
 ## Create, populate, display
 
-1. `xiaozhi.py IP pages` lists built-in and custom pages. Do not assume a particular page exists or is free.
+1. `yunmo.py IP pages` lists built-in and custom pages. Do not assume a particular page exists or is free.
 2. Call `fridge.page.control` with `{"action":"create","name":"Weather"}`.
    Read the allocated page from the response.
 3. Build that page with a validated `.layout` file ending in `refresh`.

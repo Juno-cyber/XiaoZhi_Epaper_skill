@@ -8,14 +8,10 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-import urllib.error
-import urllib.request
 
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_RECORD = ".yunmo-source.json"
-TRUSTED_REMOTE = "https://github.com/juno-cyber/xiaozhi_epaper_skill"
-REMOTE_HEAD_URL = "https://api.github.com/repos/juno-cyber/xiaozhi_epaper_skill/commits/main"
 
 
 class UpdateSkipped(Exception):
@@ -50,24 +46,12 @@ def run_git(source, args, deadline):
         raise UpdateSkipped("远程仓库暂时不可用") from exc
 
 
-def advertised_remote_head(deadline):
-    """Read the public main SHA without paying the cost of git fetch when current."""
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        raise UpdateSkipped("检查超时")
-    request = urllib.request.Request(
-        REMOTE_HEAD_URL,
-        headers={
-            "Accept": "application/vnd.github.sha",
-            "User-Agent": "yunmo-skill-update-check",
-            "Connection": "close",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=max(0.1, remaining)) as response:
-            value = response.read(128).decode("ascii").strip().strip('"')
-    except (OSError, TimeoutError, UnicodeDecodeError, urllib.error.URLError) as exc:
-        raise UpdateSkipped("远程仓库暂时不可用") from exc
+def advertised_remote_head(source, deadline):
+    """Read origin/main without downloading repository objects."""
+    output = run_git(
+        source, ["ls-remote", "--heads", "origin", "refs/heads/main"], deadline
+    ).stdout.split()
+    value = output[0] if len(output) == 2 and output[1] == "refs/heads/main" else ""
     if len(value) != 40 or any(ch not in "0123456789abcdef" for ch in value.lower()):
         raise UpdateSkipped("远程仓库返回了无效版本")
     return value.lower()
@@ -75,7 +59,7 @@ def advertised_remote_head(deadline):
 
 def locate_source(root):
     if (root / ".git").exists():
-        return root, False, ""
+        return root, False, "", ""
     record = root / SOURCE_RECORD
     try:
         data = json.loads(record.read_text(encoding="utf-8"))
@@ -84,12 +68,12 @@ def locate_source(root):
         raise UpdateSkipped("未找到可更新的源码仓库") from exc
     if not (source / ".git").exists():
         raise UpdateSkipped("安装来源已不存在")
-    return source, True, str(data.get("commit", ""))
+    return source, True, str(data.get("commit", "")), str(data.get("remote", ""))
 
 
 def update(root=ROOT, timeout=8.0):
     deadline = time.monotonic() + max(1.0, timeout)
-    source, installed_copy, installed_commit = locate_source(root)
+    source, installed_copy, installed_commit, installed_remote = locate_source(root)
 
     def sync_installed_copy(commit):
         if not installed_copy or installed_commit == commit:
@@ -110,7 +94,9 @@ def update(root=ROOT, timeout=8.0):
         return True
 
     remote = run_git(source, ["remote", "get-url", "origin"], deadline).stdout.strip()
-    if canonical_remote(remote) != TRUSTED_REMOTE:
+    if not canonical_remote(remote):
+        raise UpdateSkipped("未配置远程仓库")
+    if installed_copy and canonical_remote(remote) != canonical_remote(installed_remote):
         raise UpdateSkipped("远程仓库地址不匹配")
     branch = run_git(source, ["branch", "--show-current"], deadline).stdout.strip()
     if branch != "main":
@@ -119,7 +105,7 @@ def update(root=ROOT, timeout=8.0):
         raise UpdateSkipped("源码仓库有本地修改")
 
     local = run_git(source, ["rev-parse", "HEAD"], deadline).stdout.strip()
-    advertised_head = advertised_remote_head(deadline)
+    advertised_head = advertised_remote_head(source, deadline)
     if local == advertised_head:
         return "updated" if sync_installed_copy(local) else "current"
     try:

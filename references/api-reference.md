@@ -6,17 +6,18 @@ Device base URL: `http://DEVICE_IP:8080`. Verify `GET /` before mutation.
 ## Portable CLI
 
 ```bash
-python3 scripts/xiaozhi.py DEVICE_IP health
-python3 scripts/xiaozhi.py DEVICE_IP pages
-python3 scripts/xiaozhi.py DEVICE_IP elements 7
-python3 scripts/xiaozhi.py DEVICE_IP layout 2
-python3 scripts/xiaozhi.py DEVICE_IP show 7
-python3 scripts/xiaozhi.py DEVICE_IP home
-python3 scripts/xiaozhi.py DEVICE_IP home --page 7 --timeout-min 2
-python3 scripts/xiaozhi.py DEVICE_IP name --set "书桌云墨"
-python3 scripts/xiaozhi.py DEVICE_IP voice
-python3 scripts/xiaozhi.py DEVICE_IP voice --url wss://api.tenclass.net/xiaozhi/v1/
-python3 scripts/xiaozhi.py DEVICE_IP call fridge.page.element.control --args-file args.json
+python3 scripts/yunmo.py DEVICE_IP health
+python3 scripts/yunmo.py DEVICE_IP pages
+python3 scripts/yunmo.py DEVICE_IP elements 7
+python3 scripts/yunmo.py DEVICE_IP layout 2
+python3 scripts/yunmo.py DEVICE_IP show 7
+python3 scripts/yunmo.py DEVICE_IP show 7 --refresh-mode full
+python3 scripts/yunmo.py DEVICE_IP home
+python3 scripts/yunmo.py DEVICE_IP home --page 7 --timeout-min 2
+python3 scripts/yunmo.py DEVICE_IP name --set "书桌云墨"
+python3 scripts/yunmo.py DEVICE_IP voice
+python3 scripts/yunmo.py DEVICE_IP voice --url wss://your-voice-server.example/ws
+python3 scripts/yunmo.py DEVICE_IP call fridge.page.element.control --args-file args.json
 ```
 
 `--port`, `--timeout` (default 20s), `--expect-mac` go before the subcommand.
@@ -67,8 +68,8 @@ frame completion, or guaranteed z order.
 
 ## MCP results and transport
 
-Current `/api/call` usually returns `{result:{content:[{type:"text",text:"…"}],isError:false}}`;
-older firmware may also include `jsonrpc,id`. Decode `content[].text` JSON to
+`/api/call` returns `{result:{content:[{type:"text",text:"…"}],isError:false}}`.
+Decode `content[].text` JSON to
 obtain the result object/array. Reject outer `error`, `result.isError`, inner
 `error`/failed `status`, malformed output, or plain-text error messages.
 
@@ -79,15 +80,13 @@ No API reports physical panel completion. A timeout can occur after execution;
 inspect state before another write, including rollback.
 
 For capability discovery use JSON-RPC `tools/list` on `/mcp` and follow every
-`nextCursor`. Do not hardcode a tool count. Legacy names such as `fridge.canvas.add_text` are mapped
-only by `/api/call`; use aggregate names in new code. Older firmware is outside
-the current builder contract; do not silently switch to an unsafe fallback.
+`nextCursor`. Do not hardcode a tool count. Use the aggregate tools listed below.
 
 ## Page / element tools
 
 | Tool | Actions / required fields |
 |---|---|
-| `fridge.pagemanager` | `target_page`: chat 1 or an existing custom page; requests a full refresh, including same-page calls |
+| `fridge.pagemanager` | `target_page`: chat 1 or an existing custom page; optional `refresh_mode:auto|full|partial` (`full` compatibility default) |
 | `fridge.canvas.control` | `action:add_text,add_rect,add_line,add_image,list,remove,clear,refresh,reorder` |
 | `fridge.page.control` | `action:create,list,rename,delete,clear`; page 2–15 where applicable; create takes `name` and returns allocated `page` |
 | `fridge.page.element.control` | `action:add,update,remove,list,reorder`, `page:2..15`; add also takes `type:text,rect,line,image` |
@@ -106,23 +105,24 @@ the configured home resets home to 1 while preserving the timeout.
 | image | `id,name,x,y,w,h`; file must exist with matching byte size |
 
 For every custom page, including 6, use `action:add,type:text` etc.
-`fridge.canvas.control` is a legacy compatibility surface, not the builder route. Reusing an ID replaces an element. `update` on custom pages changes **text
+Reusing an ID replaces an element. `update` on custom pages changes **text
 only**, not geometry; use add to replace geometry. `remove` requires `id`.
 Always specify `refresh:false` during a batch, even where it is the default.
 Custom page `clear` defaults true, so omission can show an empty page.
 
-`reorder` takes comma-separated short IDs in `order`, bottom to top. On the legacy canvas API
-**canvas reorder refreshes unconditionally**, ignoring `refresh:false`; custom
-page reorder changes order without presenting it. For predictable batches, add
-elements in desired z order.
+`reorder` takes comma-separated short IDs in `order`, bottom to top. Canvas
+reorder refreshes unconditionally, while custom-page reorder changes order
+without presenting it. For predictable batches, add elements in desired z order.
 
 Canvas `refresh` invokes `ShowCanvasPage` and full refresh, but does not reset the
-home timer on the legacy canvas API. The builder uses one final `fridge.pagemanager` call
-for consistent home-return behavior on every page.
+home timer. The builder uses one final `fridge.pagemanager`
+call with `refresh_mode:auto`: the current page uses frame-diff partial refresh,
+while a page change automatically uses full refresh. `partial` also upgrades to
+full on a page change.
 
 ## Voice server URL
 
-`xiaozhi.py IP voice` reads `/api/websocket_url`; `voice --url URL` posts only
+`yunmo.py IP voice` reads `/api/websocket_url`; `voice --url URL` posts only
 `{"url":"wss://…"}`. ws/wss URLs are limited to 512 UTF-8 bytes, without credentials,
 fragments, spaces or control characters. The device returns only `{url}`. A saved
 URL does not prove connection or activation. Saving selects manual WebSocket and

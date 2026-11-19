@@ -17,10 +17,10 @@ python3 scripts/check_update.py --timeout 8
 ```
 
 ```bash
-python3 scripts/xiaozhi_discovery.py --json --save
-python3 scripts/xiaozhi.py DEVICE_IP health
-python3 scripts/xiaozhi.py DEVICE_IP pages
-python3 scripts/xiaozhi.py DEVICE_IP elements 2
+python3 scripts/yunmo_discovery.py --json --save
+python3 scripts/yunmo.py DEVICE_IP health
+python3 scripts/yunmo.py DEVICE_IP pages
+python3 scripts/yunmo.py DEVICE_IP elements 2
 ```
 
 将 `DEVICE_IP` 替换为发现结果中选定的地址。整页显示：
@@ -35,22 +35,22 @@ python3 scripts/quick_page_builder.py DEVICE_IP PAGE_ID templates/hello.layout -
 语音 URL 查询与修改（保存后重启生效，脚本不会自动重启，也不改变 OTA 地址）：
 
 ```bash
-python3 scripts/xiaozhi.py DEVICE_IP voice
-python3 scripts/xiaozhi.py DEVICE_IP voice --url wss://api.tenclass.net/xiaozhi/v1/
-python3 scripts/xiaozhi.py DEVICE_IP voice-config
+python3 scripts/yunmo.py DEVICE_IP voice
+python3 scripts/yunmo.py DEVICE_IP voice --url wss://your-voice-server.example/ws
+python3 scripts/yunmo.py DEVICE_IP voice-config
 ```
 
 端到端实时语音使用 revision 配置文件提交，API Key 不会回读；本地 Agent
-状态可用 `python3 scripts/xiaozhi.py DEVICE_IP agent` 查询。写入示例和任务、
+状态可用 `python3 scripts/yunmo.py DEVICE_IP agent` 查询。写入示例和任务、
 记忆边界见 [语音与 Agent](references/voice-and-agent.md)。
 
 其他常用操作：
 
 ```bash
-python3 scripts/xiaozhi.py DEVICE_IP show 5
-python3 scripts/xiaozhi.py DEVICE_IP home
-python3 scripts/xiaozhi.py DEVICE_IP home --page 2 --timeout-min 2
-python3 scripts/xiaozhi.py DEVICE_IP name --set "书桌云墨"
+python3 scripts/yunmo.py DEVICE_IP show 5
+python3 scripts/yunmo.py DEVICE_IP home
+python3 scripts/yunmo.py DEVICE_IP home --page 2 --timeout-min 2
+python3 scripts/yunmo.py DEVICE_IP name --set "书桌云墨"
 ```
 
 `timeout-min 0` 关闭自动返回；设置常驻页本身不会切页。完整参数见 [API](references/api-reference.md)。
@@ -74,7 +74,7 @@ python3 scripts/install_skill.py --target /path/to/your-agent/skills/yunmo-contr
 - 找不到时：`--host IP` 直接探测，或 `--subnet 192.168.1.0/24 --scan-timeout 4`。网络范围需来自本机/用户，不盲扫常见网段；显式网段也约束缓存和 mDNS 候选，跳过 Linux 已断开的接口。
 - 缓存：Linux/macOS 为 `$XDG_CACHE_HOME/yunmo/devices.txt`（默认 `~/.cache`）；Windows 为 `%LOCALAPPDATA%/yunmo/devices.txt`。可设 `YUNMO_CACHE_FILE`。缓存只提供候选地址，每次重新验证。
 - Linux 使用接口信息，macOS 使用 `ifconfig`/可选 `dns-sd`，Windows 使用 PowerShell 网络 JSON；均可用 `--host`/`--subnet` 兜底。
-- 布局始终先写后显示。`switch + refresh` 被合并为最后一次显示请求。HTTP 返回与回读确认的是设备状态，屏幕实际完成仍需观察或串口日志；全刷波形的多阶段闪烁并不等于提交了两次。
+- 布局始终先写后显示。`switch + refresh` 被合并为最后一次自动刷新：同页修改局刷、切页全刷。可用 `show PAGE --refresh-mode full` 明确清屏。HTTP 返回与回读确认的是设备状态，屏幕实际完成仍需观察或串口日志；全刷波形的多阶段闪烁并不等于提交了两次。
 
 控制服务无认证，只用于可信局域网；不要把 8080 或本地代理暴露到公网。故障排查见 [pitfalls.md](references/pitfalls.md)。
 
@@ -84,7 +84,6 @@ python3 scripts/install_skill.py --target /path/to/your-agent/skills/yunmo-contr
 - `zentangle_generator.py`：程序化线稿；依赖 NumPy，PNG 预览另需 Pillow。
 - `quote_fetcher.py`：文案与去重。`crash_log.py`：串口日志，需要 pyserial。
 - 定时刷新仅在用户需要时配置；使用 Hermes 时按需读取 [定时任务说明](references/hermes-workflow.md) 和共享模板。
-- 深入开发分别查看固件和网站自己的文档；本仓库仅保留 [固件索引](references/firmware-development.md) 与 [网站索引](references/web-console.md)，减少过时实现副本。
 
 ```bash
 python3 -m unittest discover -s tests -v

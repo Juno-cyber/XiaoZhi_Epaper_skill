@@ -1,7 +1,6 @@
 # Hermes workflows
 
 仅在 Hermes 定时任务场景读取本文。一般设备操作不依赖 Hermes。
-网站调试见 [web-console.md](web-console.md)。
 
 ## External data to a custom page
 
