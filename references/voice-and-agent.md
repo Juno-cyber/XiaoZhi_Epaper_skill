@@ -1,11 +1,17 @@
 # Voice modes and local Agent API
 
 Read this reference only for voice-mode configuration, Qwen realtime access,
-scheduled tasks, memory, or session management. Requires device API 2.5.2.9.
+scheduled tasks, memory, or session management. The examples use firmware
+2.5.2.12. On older devices check returned capability fields before writing.
 
 ## Standard and Qwen realtime voice
 
-`GET /api/voice_config` returns the saved mode and the currently running mode.
+Check `has_mic` and `audio_ready` in `health`. `has_mic` reports detection;
+`audio_ready` determines whether to use voice on the device. If audio is not ready,
+`GET /api/voice_config` returns only those two flags and configuration writes fail.
+Canvas and LAN controls remain available.
+
+When audio is ready, `GET /api/voice_config` returns the saved and running modes.
 The response includes `revision`, `mode`, `active_mode`, `realtime_url`,
 `realtime_model`, `realtime_voice`, `system_prompt`, `silence_ms`, `barge_in`,
 `tools_enabled`, `api_key_set`, `restart_required`, and `storage_error`. It never
@@ -32,7 +38,16 @@ Do not place API keys in chat, command-line arguments, logs, templates, or the
 repository. An empty `realtime_api_key` preserves the saved key; `null` clears
 it. A stale revision is rejected. Save success means the next connection can use
 the configuration; mode changes require a restart and the CLI never restarts the
-device automatically.
+device automatically. Restart to apply a change to `xiaozhi_full_duplex` as well.
+
+For standard Xiaozhi full duplex, `xiaozhi_full_duplex` is the saved preference,
+`xiaozhi_full_duplex_supported` is hardware/firmware support and
+`active_xiaozhi_full_duplex` is the effective runtime state. Only offer to enable
+the option when the support field is `true`. On 2.5.2.12 it defaults to on;
+explicit saved preferences persist. To change it, send a boolean in the same
+revisioned patch, for example `{"revision":12,"xiaozhi_full_duplex":false}`.
+Read back the saved value after writing and check the active value after restart.
+Qwen uses its separate `barge_in` setting.
 
 Supported API mode values are `xiaozhi` (standard voice) and `qwen` (Qwen realtime).
 The Qwen URL must be WSS,
@@ -51,8 +66,7 @@ only a URL does not adapt another vendor's event or audio protocol.
 The `voice` command controls the standard voice WebSocket URL through
 `/api/websocket_url`. Both voice modes still perform OTA checks while
 preserving their saved voice configuration and ignoring OTA activation/voice
-overrides. Voice mode never changes the OTA address, Wi-Fi, screen layouts, or
-AEC settings.
+overrides. Voice configuration and the OTA address are independent.
 
 ## Local Agent management
 
@@ -74,12 +88,13 @@ Supported operations include `config`, `tasks`, `memory`, `session_clear`, and
 automatically retry an ambiguous task creation: list tasks first because the
 request may already have succeeded. Task IDs must come from a fresh list.
 
-Tasks require Qwen or Agent mode after restart. Firmware 2.5.2.9 supports at most
+Tasks require Qwen or Agent mode after restart. The firmware supports at most
 eight tasks and requires a `task_type`:
 
 - `reminder`: speak the supplied reminder, without tools.
 - `search`: one bounded web search; `result_limit` is 1–3.
-- `control`: one `volume` or `page` action with the exact saved value.
+- `control`: one `volume` or `page` action with the exact saved value. On the
+  2.5.2.12 X1 the volume range is 0–80.
 
 The management API cannot grant arbitrary shell, HTTP, drawing, or remote-code
 execution. Voice-driven canvas creation and element editing remain disabled;

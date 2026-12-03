@@ -1,6 +1,6 @@
 # Local HTTP / MCP contracts
 
-Reference: firmware 2.5.2.9.
+Reference: firmware 2.5.2.12. Use the fields actually returned by older firmware.
 Device base URL: `http://DEVICE_IP:8080`. Verify `GET /` before mutation.
 
 ## Portable CLI
@@ -35,7 +35,7 @@ CLI errors are nonzero; output is decoded JSON. No automatic write retries.
 
 | Method / path | Input / response |
 |---|---|
-| `GET /` | `status,board,name,version,idf_version,wifi_connected,mac,hostname,mdns,ip,http_port,http_url,mdns_url`; current `board` is `Yunmo_x1` |
+| `GET /` | Identity (`board`, `name`, `mac`, `version`, `idf_version`), audio capabilities (`has_mic`, `audio_ready`) and network addresses (`wifi_connected`, `hostname`, `mdns`, `mdns_url`, `ip`, `http_port`, `http_url`); current `board` is `Yunmo_x1` |
 | `POST /api/call` | `{"tool":"fridge.…","args":{…}}`; simplified MCP call |
 | `POST /mcp` | JSON-RPC `tools/list` or `tools/call`; not the simplified format |
 | `GET /api/device_name` | `{status,name}` |
@@ -48,7 +48,7 @@ CLI errors are nonzero; output is decoded JSON. No automatic write retries.
 | `GET /api/websocket_url` | `{url}` only; no token returned |
 | `POST /api/websocket_url` | `{url}` only; persists selection; restart separately to apply |
 | `GET/POST /api/websocket` | Advanced enabled/url/token/version configuration; see below |
-| `GET/POST /api/voice_config` | Revisioned standard/Qwen mode and realtime configuration; key is never returned |
+| `GET/POST /api/voice_config` | Revisioned standard/Qwen configuration with full duplex support on compatible devices; see [voice capabilities](voice-and-agent.md) |
 | `POST /api/agent` | Agent state/config/tasks/memory/session operations; request uses an `op` field |
 | `GET /api/agent/session_log?mode=…` | Sensitive pipeline/realtime NDJSON history export |
 | `GET /ui` | Firmware's local configuration UI |
@@ -116,9 +116,10 @@ without presenting it. For predictable batches, add elements in desired z order.
 
 Canvas `refresh` invokes `ShowCanvasPage` and full refresh, but does not reset the
 home timer. The builder uses one final `fridge.pagemanager`
-call with `refresh_mode:auto`: the current page uses frame-diff partial refresh,
-while a page change automatically uses full refresh. `partial` also upgrades to
-full on a page change.
+call with `refresh_mode:auto`. On 2.5.2.12 a same-page custom layout uses partial
+refresh while its diff window covers less than 15% of the screen. Larger windows
+and page changes use full refresh. Explicit `partial` bypasses the area threshold
+for diagnostics. A page change still uses full refresh.
 
 ## Voice server URL
 

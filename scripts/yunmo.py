@@ -108,6 +108,11 @@ def main(argv=None):
     health = client.health()
     if args.expect_mac and str(health.get("mac", "")).lower() != args.expect_mac.lower():
         raise BuildError("device MAC differs from --expect-mac; no write performed")
+    voice_write = (args.command == "voice" and args.url is not None) or (
+        args.command == "voice-config" and body is not None
+    )
+    if voice_write and health.get("audio_ready") is False:
+        raise BuildError("device audio is not ready; no voice configuration was written")
     if args.command == "health":
         result = health
     elif args.command == "pages":

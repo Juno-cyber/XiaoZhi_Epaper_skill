@@ -28,8 +28,9 @@ one full refresh**. The firmware's async queue coalesces some nearby frames,
 but this is not a guarantee that redundant requests will collapse.
 
 - `fridge.pagemanager` defaults to full refresh for compatibility. The builder
-  requests `refresh_mode:auto`, which uses partial refresh on the current page and
-  full refresh when the page changes. `canvas.refresh` remains a legacy full refresh.
+  requests `refresh_mode:auto`. Firmware 2.5.2.12 uses full refresh for page
+  switches and for custom-page diff windows covering at least 15% of the screen.
+  `canvas.refresh` remains a legacy full refresh.
 - Use clear/add with explicit `refresh:false`, read back, then **one** final
   `fridge.pagemanager`. Do not switch before writing. The builder defers old
   `switch N` commands and merges them with final `refresh`.

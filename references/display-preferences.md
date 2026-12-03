@@ -17,7 +17,7 @@ Recommended defaults for the current display:
 
 ## Device compatibility
 
-Device API 2.5.2.9 provides WenQuanYi 14 and uses Fredoka Regular for the native
+Device firmware 2.5.2.9 and 2.5.2.12 provide WenQuanYi 14 and use Fredoka Regular for the native
 56 px clock. The layout builder accepts size 14 but cannot infer the renderer
 from element metadata.
 

@@ -4,7 +4,7 @@
 
 安装后，Agent 在对话、状态报告和页面文案中统一将产品称为“云墨”；多设备使用“云墨（设备名/位置）”区分。Skill 不会未经用户要求改写设备中保存的名称。
 
-**Agent 从 [SKILL.md](SKILL.md) 开始，不需要通读仓库。** 当前支持 `Yunmo_x1`，固件版本 **2.5.2.9**。对话页 1 只读，已创建的 2–15 页均为自定义页；默认第 2 页为“时间显示”。
+**Agent 从 [SKILL.md](SKILL.md) 开始，不需要通读仓库。** 当前适配 `Yunmo_x1` 固件 **2.5.2.12**，旧版按设备实际提供的接口使用。开机有麦克风显示“云墨x1a - Litsea”，无麦克风显示“云墨x1 - Litsea”。对话页 1 只读，已创建的 2–15 页均为自定义页，默认第 2 页为“时间显示”。
 
 ## 快速使用
 
@@ -40,9 +40,10 @@ python3 scripts/yunmo.py DEVICE_IP voice --url wss://your-voice-server.example/w
 python3 scripts/yunmo.py DEVICE_IP voice-config
 ```
 
-端到端实时语音使用 revision 配置文件提交，API Key 不会回读；本地 Agent
-状态可用 `python3 scripts/yunmo.py DEVICE_IP agent` 查询。写入示例和任务、
-记忆边界见 [语音与 Agent](references/voice-and-agent.md)。
+`health` 会报告麦克风和音频是否就绪，音频不可用时仍可编辑画布。小智全双工和端到端
+实时语音均通过带 `revision` 的配置文件设置，API Key 不会回读。本地 Agent 状态可用
+`python3 scripts/yunmo.py DEVICE_IP agent` 查询。写入示例和任务、记忆边界见
+[语音与 Agent](references/voice-and-agent.md)。
 
 其他常用操作：
 
@@ -74,7 +75,7 @@ python3 scripts/install_skill.py --target /path/to/your-agent/skills/yunmo-contr
 - 找不到时：`--host IP` 直接探测，或 `--subnet 192.168.1.0/24 --scan-timeout 4`。网络范围需来自本机/用户，不盲扫常见网段；显式网段也约束缓存和 mDNS 候选，跳过 Linux 已断开的接口。
 - 缓存：Linux/macOS 为 `$XDG_CACHE_HOME/yunmo/devices.txt`（默认 `~/.cache`）；Windows 为 `%LOCALAPPDATA%/yunmo/devices.txt`。可设 `YUNMO_CACHE_FILE`。缓存只提供候选地址，每次重新验证。
 - Linux 使用接口信息，macOS 使用 `ifconfig`/可选 `dns-sd`，Windows 使用 PowerShell 网络 JSON；均可用 `--host`/`--subnet` 兜底。
-- 布局始终先写后显示。`switch + refresh` 被合并为最后一次自动刷新：同页修改局刷、切页全刷。可用 `show PAGE --refresh-mode full` 明确清屏。HTTP 返回与回读确认的是设备状态，屏幕实际完成仍需观察或串口日志；全刷波形的多阶段闪烁并不等于提交了两次。
+- 布局始终先写后显示。`switch + refresh` 被合并为最后一次自动刷新：同页小窗口局刷，自定义页差分窗口达到全屏面积的 15% 或切页时全刷。可用 `show PAGE --refresh-mode full` 明确清屏，`partial` 仅用于受控诊断。HTTP 返回与回读确认的是设备状态，屏幕实际完成仍需观察或串口日志；全刷波形的多阶段闪烁并不等于提交了两次。
 
 控制服务无认证，只用于可信局域网；不要把 8080 或本地代理暴露到公网。故障排查见 [pitfalls.md](references/pitfalls.md)。
 

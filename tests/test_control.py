@@ -20,6 +20,29 @@ import yunmo_discovery as discovery
 from test_skill import FakeClient
 
 
+class VoiceCapabilityTests(unittest.TestCase):
+    def test_unavailable_audio_blocks_voice_writes_but_allows_status_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            patch = Path(directory) / "voice.json"
+            patch.write_text('{"revision":7,"xiaozhi_full_duplex":true}', encoding="utf-8")
+            with mock.patch.object(yunmo, "DeviceClient") as factory:
+                client = factory.return_value
+                caps = {"has_mic": False, "audio_ready": False}
+                client.health.return_value = {"status": "ok", "board": "Yunmo_x1", **caps}
+                client.http_json.return_value = caps
+                for command in (["voice", "--url", "wss://example.test/voice"],
+                                ["voice-config", "--config-file", str(patch)]):
+                    with self.subTest(command=command):
+                        with self.assertRaisesRegex(builder.BuildError, "audio is not ready"):
+                            yunmo.main(["192.168.1.12", *command])
+                client.http_json.assert_not_called()
+
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(yunmo.main(["192.168.1.12", "voice-config"]), 0)
+                self.assertEqual(json.loads(output.getvalue()), caps)
+                client.http_json.assert_called_once_with("/api/voice_config", None)
+
+
 class DisplayTests(unittest.TestCase):
     def test_early_switch_and_final_refresh_present_exactly_once_after_readback(self):
         client = FakeClient()

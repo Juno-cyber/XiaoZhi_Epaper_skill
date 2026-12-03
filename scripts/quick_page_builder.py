@@ -598,7 +598,7 @@ def require_page(client, page, editable=False):
     if entry is None:
         raise BuildError(f"custom page {page} does not exist; list/create it first")
     if editable and entry.get("builtin") is not False:
-        raise BuildError(f"page {page} is built-in or lacks editable metadata; firmware 2.5.2.9 is required")
+        raise BuildError(f"page {page} is not marked editable by the device (expected builtin=false)")
     return entry
 
 
@@ -633,8 +633,8 @@ def build_page(client, page, layout_text, delay=0.0, output=print, backup_path=N
                 verify_elements(client, page, commands, exact=has_clear)
                 verified = True
                 presenting = True
-                # Present once after readback. Firmware chooses a same-page partial
-                # refresh and automatically uses full refresh when switching pages.
+                # Present once after readback. Firmware uses partial refresh for
+                # small same-page windows and full refresh for large windows or page changes.
                 result = client.call("fridge.pagemanager", {
                     "target_page": page,
                     "refresh_mode": "auto",

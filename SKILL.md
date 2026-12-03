@@ -3,7 +3,7 @@ name: yunmo-control
 description: Discover and control Yunmo (云墨) e-paper devices on a trusted LAN, including pages, images, home-page settings, standard/Qwen realtime voice configuration, and local Agent management. Use for device operation over local HTTP, not cloud/MQTT control.
 license: MIT
 metadata:
-  version: 3.4.1
+  version: 3.4.2
   author: Juno-cyber
   platforms: [linux, macos, windows]
   prerequisites:
@@ -17,7 +17,8 @@ metadata:
 
 Operate from this skill directory. Core commands need Python 3.10+ only; on
 Windows replace `python3` with `py -3 -X utf8`. Current target: `Yunmo_x1`,
-firmware **2.5.2.9**, 296×128.
+firmware **2.5.2.12**, 296×128. Older firmware remains supported for the
+features its API exposes.
 
 ## Fast start
 
@@ -60,7 +61,8 @@ python3 scripts/yunmo.py DEVICE_IP voice-config
 
 Read [API](references/api-reference.md) for page creation, home settings, rename,
 raw calls, images or standard voice URL changes. Read [Voice and Agent](references/voice-and-agent.md)
-only for Qwen realtime or local Agent operations. CLI errors exit nonzero.
+for voice capabilities, full duplex, Qwen realtime or local Agent operations.
+Use `health.audio_ready` to check whether a device can use voice. CLI errors exit nonzero.
 
 For a complete layout, write a UTF-8 `.layout` and use the builder:
 
@@ -72,8 +74,9 @@ python3 scripts/quick_page_builder.py DEVICE_IP PAGE_ID templates/hello.layout -
 `PAGE_ID` must be an existing `builtin:false` page selected by the user or the page
 returned by page creation. Never assume page 6 exists. The builder validates,
 backs up, writes without intermediate refreshes, reads back and presents once.
-The final presentation uses automatic refresh: same-page edits are partial and
-page changes are full. Use an explicit full refresh only for recovery or cleanup.
+The final presentation uses automatic refresh: small same-page updates are partial;
+large refresh windows and page changes use full refresh. Use explicit full refresh only
+for recovery or cleanup, and explicit partial only for controlled diagnostics.
 See [templates](references/page-templates.md) only when creating a layout.
 
 ## Required constraints
@@ -97,7 +100,7 @@ See [templates](references/page-templates.md) only when creating a layout.
 | Task | Reference |
 |---|---|
 | Tool parameters, config, bitmap format | [API](references/api-reference.md) |
-| Qwen realtime, voice modes, tasks or memory | [Voice and Agent](references/voice-and-agent.md) |
+| Voice capabilities, full duplex, Qwen realtime, tasks or memory | [Voice and Agent](references/voice-and-agent.md) |
 | Custom pages, clocks, persistence | [Custom pages](references/custom-pages.md) |
 | Discovery, failed writes, extra refreshes | [Troubleshooting](references/pitfalls.md) |
 | Layout design | [Templates](references/page-templates.md) / [Design](references/display-philosophy.md) |
